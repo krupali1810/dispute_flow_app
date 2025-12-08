@@ -1,0 +1,133 @@
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+  <h1>📊 Daily Dispute Volume</h1>
+  <%= link_to "← Back to Reports", reports_path, class: "btn btn-secondary" %>
+</div>
+
+<!-- Date Range Filter -->
+<div class="card">
+  <h3>Date Range Filter</h3>
+  <%= form_with url: daily_volume_reports_path, method: :get, local: true, style: "display: flex; gap: 1.5rem; align-items: end; flex-wrap: wrap;" do |f| %>
+    <div style="display: flex; gap: 0.5rem; align-items: end;">
+      <div>
+        <%= f.label :from, "From:", style: "display: block; margin-bottom: 0.5rem; font-weight: 500;" %>
+        <%= f.date_field :from, value: @from_date.strftime("%Y-%m-%d"), 
+            style: "padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px; width: 140px;" %>
+      </div>
+      <div>
+        <%= f.label :to, "To:", style: "display: block; margin-bottom: 0.5rem; font-weight: 500;" %>
+        <%= f.date_field :to, value: @to_date.strftime("%Y-%m-%d"), 
+            style: "padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px; width: 140px;" %>
+      </div>
+    </div>
+    <div style="margin-top: 1rem;display: flex; gap: 0.75rem;">
+      <%= f.submit "Update Report", class: "btn btn-primary" %>
+      <%= link_to "Export JSON", daily_volume_reports_path(from: params[:from], to: params[:to], format: :json), 
+          class: "btn btn-secondary", target: "_blank" %>
+    </div>
+  <% end %>
+  <p style="margin-top: 0.5rem; font-size: 0.875rem; color: #6b7280;">
+    All dates in your timezone: <strong><%= current_user.time_zone %></strong>
+  </p>
+</div>
+
+<!-- Summary Statistics -->
+<div class="card">
+  <h3>Summary Statistics</h3>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+    <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 8px;">
+      <h4 style="margin: 0; color: #1f2937;">Total Disputes</h4>
+      <p style="font-size: 2rem; font-weight: bold; margin: 0.5rem 0; color: #3b82f6;"><%= @summary[:total_disputes] %></p>
+    </div>
+    <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 8px;">
+      <h4 style="margin: 0; color: #1f2937;">Total Amount</h4>
+      <p style="font-size: 2rem; font-weight: bold; margin: 0.5rem 0; color: #059669;">
+        $<%= number_with_precision(@summary[:total_amount_dollars], precision: 2, delimiter: ',') %>
+      </p>
+    </div>
+    <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 8px;">
+      <h4 style="margin: 0; color: #1f2937;">Avg Daily Count</h4>
+      <p style="font-size: 2rem; font-weight: bold; margin: 0.5rem 0; color: #7c3aed;"><%= @summary[:average_daily_count] %></p>
+    </div>
+    <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 8px;">
+      <h4 style="margin: 0; color: #1f2937;">Avg Daily Amount</h4>
+      <p style="font-size: 2rem; font-weight: bold; margin: 0.5rem 0; color: #dc2626;">
+        $<%= number_with_precision(@summary[:average_daily_amount_dollars], precision: 2, delimiter: ',') %>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Daily Data Table -->
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <h3 style="margin: 0;">Daily Breakdown</h3>
+    <% if @pagy.pages > 1 %>
+      <p style="margin: 0; font-size: 0.875rem; color: #6b7280;">
+        Showing <%= @pagy.from %>-<%= @pagy.to %> of <%= @pagy.count %> days
+      </p>
+    <% end %>
+  </div>
+  
+  <% if @daily_data.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 25%;">Date</th>
+          <th style="width: 20%; text-align: center;">Dispute Count</th>
+          <th style="width: 25%; text-align: right;">Total Amount</th>
+          <th style="width: 30%; text-align: right;">Average Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @daily_data.reverse.each do |day| %>
+          <tr>
+            <td style="width: 25%;"><%= day[:formatted_date] %></td>
+            <td style="width: 20%; text-align: center;">
+              <% if day[:count] > 0 %>
+                <span style="background: #dbeafe; color: #1e40af; padding: 0.25rem 0.5rem; border-radius: 12px; font-weight: 500;">
+                  <%= day[:count] %>
+                </span>
+              <% else %>
+                <span style="color: #9ca3af;">0</span>
+              <% end %>
+            </td>
+            <td style="width: 25%; text-align: right; font-weight: 500;">
+              <% if day[:total_amount_dollars] > 0 %>
+                $<%= number_with_precision(day[:total_amount_dollars], precision: 2, delimiter: ',') %>
+              <% else %>
+                <span style="color: #9ca3af;">$0.00</span>
+              <% end %>
+            </td>
+            <td style="width: 30%; text-align: right;">
+              <% if day[:average_amount_dollars] > 0 %>
+                $<%= number_with_precision(day[:average_amount_dollars], precision: 2, delimiter: ',') %>
+              <% else %>
+                <span style="color: #9ca3af;">$0.00</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    
+    <!-- Pagination Controls -->
+    <% if @pagy.pages > 1 %>
+      <div style="margin-top: 2rem; text-align: center;">
+        <%== pagy_nav(@pagy, link_extra: 'style="padding: 0.5rem 0.75rem; margin: 0 0.25rem; text-decoration: none; border-radius: 4px; background: #f3f4f6; color: #374151; border: 1px solid #d1d5db;"') %>
+      </div>
+    <% end %>
+  <% else %>
+    <p style="text-align: center; color: #6b7280; font-style: italic; padding: 2rem;">
+      No disputes found in the selected date range.
+    </p>
+  <% end %>
+</div>
+
+<!-- Chart Integration Notes -->
+<div class="card">
+  <h3>📈 Chart Integration</h3>
+  <p>To visualize this data, use the JSON endpoint:</p>
+  <code style="background: #f3f4f6; padding: 0.5rem; border-radius: 4px; display: block; margin: 1rem 0;">
+    GET <%= daily_volume_reports_url(from: params[:from], to: params[:to], format: :json) %>
+  </code>
+</div>

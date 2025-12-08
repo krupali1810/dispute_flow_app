@@ -6,7 +6,6 @@ class CaseAction < ApplicationRecord
   # Validations
   validates :actor, presence: true
   validates :action, presence: true
-  validates :created_at, presence: true
 
   # Scopes
   scope :recent, -> { order(created_at: :desc) }

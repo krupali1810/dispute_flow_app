@@ -1,0 +1,232 @@
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+  <h1>Dispute: <%= @dispute.external_id %></h1>
+  <%= link_to "← Back to Queue", root_path, class: "btn btn-secondary" %>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+  <div>
+    <!-- Dispute Details -->
+    <div class="card">
+      <h3>Dispute Details</h3>
+      <table style="margin: 0;">
+        <tr>
+          <td><strong>Status:</strong></td>
+          <td>
+            <span class="status-badge status-<%= @dispute.status %>">
+              <%= @dispute.status.humanize %>
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Amount:</strong></td>
+          <td>$<%= number_with_precision(@dispute.amount_dollars, precision: 2) %></td>
+        </tr>
+        <tr>
+          <td><strong>Charge ID:</strong></td>
+          <td><%= @dispute.charge.external_id %></td>
+        </tr>
+        <tr>
+          <td><strong>Opened:</strong></td>
+          <td><%= @dispute.opened_at.strftime("%B %d, %Y at %I:%M %p") %></td>
+        </tr>
+        <% if @dispute.closed? && @dispute.closed_at %>
+        <tr>
+          <td><strong>Closed:</strong></td>
+          <td><%= @dispute.closed_at.strftime("%B %d, %Y at %I:%M %p") %></td>
+        </tr>
+        <tr>
+          <td><strong>Duration:</strong></td>
+          <td><%= @dispute.duration_days %> days</td>
+        </tr>
+        <% end %>
+        <tr>
+          <td><strong>Reason:</strong></td>
+          <td><%= @dispute.reason || "Not specified" %></td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Status Transition (Reviewer/Admin only) -->
+    <% if current_user.reviewer? || current_user.admin? %>
+    <div class="card">
+      <h3>Update Status</h3>
+      <%= form_with model: @dispute, local: true do |f| %>
+        <div style="display: flex; gap: 1rem; align-items: end; margin-bottom: 1rem;">
+          <div>
+            <%= f.label :status, style: "display: block; margin-bottom: 0.5rem;" %>
+            <%= f.select :status, 
+                options_for_select([
+                  ['Open', 'open'],
+                  ['Needs Evidence', 'needs_evidence'],
+                  ['Awaiting Decision', 'awaiting_decision'],
+                  ['Won', 'won'],
+                  ['Lost', 'lost']
+                ], @dispute.status), 
+                {}, 
+                { style: "padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px;" } %>
+          </div>
+          <div>
+            <%= label_tag :reason, "Reason:", style: "display: block; margin-bottom: 0.5rem;" %>
+            <%= text_field_tag :reason, "", placeholder: "Reason for change", 
+                style: "padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px; width: 200px;" %>
+          </div>
+          <%= f.submit "Update Status", class: "btn btn-primary" %>
+        </div>
+        <div>
+          <%= label_tag :note, "Notes:", style: "display: block; margin-bottom: 0.5rem;" %>
+          <%= text_area_tag :note, "", placeholder: "Optional notes about this status change", 
+              rows: 2, style: "width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px;" %>
+        </div>
+      <% end %>
+    </div>
+
+    <!-- Add Evidence (Manager/Admin only) -->
+    <div class="card">
+      <h3>Add Evidence</h3>
+      <%= form_with url: add_evidence_dispute_path(@dispute), local: true, multipart: true do |f| %>
+        <div style="margin-bottom: 1rem;">
+          <%= f.label :kind, "Evidence Type:", style: "display: block; margin-bottom: 0.5rem;" %>
+          <%= f.select "evidence[kind]", 
+              options_for_select([
+                ['Note', 'note'],
+                ['Document', 'document'],
+                ['File', 'file'],
+                ['Screenshot', 'screenshot']
+              ]), 
+              { prompt: 'Select type...' },
+              { 
+                id: "evidence_kind",
+                style: "width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px;",
+                onchange: "toggleFileUpload()"
+              } %>
+        </div>
+        
+        <div style="margin-bottom: 1rem;">
+          <%= f.label "evidence[content]", "Content/Description:", style: "display: block; margin-bottom: 0.5rem;" %>
+          <%= f.text_area "evidence[content]", rows: 4, 
+              style: "width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px;" %>
+        </div>
+        
+        <!-- File Upload Section (shown when File or Screenshot is selected) -->
+        <div id="file_upload_section" style="margin-bottom: 1rem; display: none;">
+          <%= f.label "evidence[file]", "Attach File:", style: "display: block; margin-bottom: 0.5rem;" %>
+          <%= f.file_field "evidence[file]", 
+              style: "width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px;" %>
+          <p style="font-size: 0.875rem; color: #6b7280; margin-top: 0.5rem;">
+            Supported formats: PDF, JPG, PNG, DOC, DOCX (Max: 10MB)
+          </p>
+        </div>
+        
+        <!-- File Name Field (shown for other types) -->
+        <div id="file_name_section" style="margin-bottom: 1rem;">
+          <%= f.label "evidence[file_name]", "File Name (if applicable):", style: "display: block; margin-bottom: 0.5rem;" %>
+          <%= f.text_field "evidence[file_name]", 
+              style: "width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px;" %>
+        </div>
+        
+        <div style="margin-bottom: 1rem;">
+          <%= f.label "evidence[description]", "Summary:", style: "display: block; margin-bottom: 0.5rem;" %>
+          <%= f.text_field "evidence[description]", placeholder: "Brief description of this evidence",
+              style: "width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px;" %>
+        </div>
+        <%= f.submit "Add Evidence", class: "btn btn-primary" %>
+      <% end %>
+      
+      <script>
+        function toggleFileUpload() {
+          const evidenceKind = document.getElementById('evidence_kind').value;
+          const fileUploadSection = document.getElementById('file_upload_section');
+          const fileNameSection = document.getElementById('file_name_section');
+          
+          if (evidenceKind === 'document' || evidenceKind === 'file' || evidenceKind === 'screenshot') {
+            fileUploadSection.style.display = 'block';
+            fileNameSection.style.display = 'none';
+          } else {
+            fileUploadSection.style.display = 'none';
+            fileNameSection.style.display = 'block';
+          }
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+          toggleFileUpload();
+        });
+      </script>
+    </div>
+    <% end %>
+  </div>
+
+  <div>
+    <!-- Evidence List -->
+    <div class="card">
+      <h3>Evidence (<%= @evidence.count %>)</h3>
+      <% if @evidence.any? %>
+        <% @evidence.each do |evidence| %>
+          <div style="border-bottom: 1px solid #e5e7eb; padding: 0.75rem 0; margin-bottom: 0.75rem;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+              <span style="font-size: 0.75rem; background: #f3f4f6; padding: 0.25rem 0.5rem; border-radius: 12px;">
+                <%= evidence.kind.humanize %>
+              </span>
+              <span style="font-size: 0.75rem; color: #6b7280;">
+                <%= evidence.created_at.strftime("%m/%d %I:%M%p") %>
+              </span>
+            </div>
+            <% if evidence.file.attached? %>
+              <p style="font-weight: 500; margin: 0.25rem 0;">
+                <%= link_to evidence.file.filename, evidence.attached_file_url, 
+                    style: "color: #3b82f6; text-decoration: underline;", 
+                    target: "_blank" %>
+                <span style="font-size: 0.75rem; color: #6b7280; margin-left: 0.5rem;">
+                  (<%= evidence.file_size_mb %>MB)
+                </span>
+              </p>
+            <% elsif evidence.file_name.present? %>
+              <p style="font-weight: 500; margin: 0.25rem 0;"><%= evidence.file_name %></p>
+            <% end %>
+            <% if evidence.description.present? %>
+              <p style="margin: 0.25rem 0; color: #374151;"><%= evidence.description %></p>
+            <% end %>
+            <% if evidence.content.present? %>
+              <p style="margin: 0.25rem 0; font-size: 0.875rem; color: #6b7280;">
+                <%= truncate(evidence.content, length: 150) %>
+              </p>
+            <% end %>
+            <p style="font-size: 0.75rem; color: #9ca3af; margin: 0.25rem 0 0 0;">
+              Added by <%= evidence.user.email %>
+            </p>
+          </div>
+        <% end %>
+      <% else %>
+        <p style="color: #6b7280; font-style: italic;">No evidence attached yet.</p>
+      <% end %>
+    </div>
+
+    <!-- Case Actions / Audit Log -->
+    <div class="card">
+      <h3>Activity Log</h3>
+      <% if @case_actions.any? %>
+        <% @case_actions.each do |action| %>
+          <div style="border-bottom: 1px solid #e5e7eb; padding: 0.5rem 0; font-size: 0.875rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+              <strong><%= action.action.humanize %></strong>
+              <span style="color: #6b7280;"><%= action.created_at.strftime("%m/%d %I:%M%p") %></span>
+            </div>
+            <p style="margin: 0; color: #374151;">By: <%= action.actor %></p>
+            <% if action.note.present? %>
+              <p style="margin: 0.25rem 0 0 0; color: #6b7280;"><%= action.note %></p>
+            <% end %>
+            <% if action.details.present? %>
+              <% action.details.each do |key, value| %>
+                <p style="margin: 0; font-size: 0.75rem; color: #9ca3af;">
+                  <%= key.humanize %>: <%= value %>
+                </p>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      <% else %>
+        <p style="color: #6b7280; font-style: italic;">No activity recorded yet.</p>
+      <% end %>
+    </div>
+  </div>
+</div>

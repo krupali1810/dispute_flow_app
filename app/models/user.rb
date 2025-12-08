@@ -7,7 +7,7 @@ class User < ApplicationRecord
   has_many :adjustments, dependent: :destroy
 
   # Enums
-  enum role: { read_only: 0, reviewer: 1, admin: 2 }
+  enum :role, { read_only: 0, reviewer: 1, admin: 2 }
 
   # Validations
   validates :email, presence: true, uniqueness: { case_sensitive: false }

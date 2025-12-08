@@ -6,7 +6,7 @@ class Dispute < ApplicationRecord
   has_many :adjustments, dependent: :destroy
 
   # Enums
-  enum status: { open: 0, needs_evidence: 1, awaiting_decision: 2, won: 3, lost: 4 }
+  enum :status, { open: 0, needs_evidence: 1, awaiting_decision: 2, won: 3, lost: 4 }
 
   # Validations
   validates :external_id, presence: true, uniqueness: true

@@ -1,0 +1,62 @@
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+  <h1>Dispute Review Queue</h1>
+  
+  <div>
+    <%= form_with url: root_path, method: :get, local: true, style: "display: inline-block;" do |f| %>
+      <%= f.select :status, options_for_select([
+        ['All', ''],
+        ['Open', 'open'],
+        ['Needs Evidence', 'needs_evidence'],
+        ['Awaiting Decision', 'awaiting_decision'],
+        ['Won', 'won'],
+        ['Lost', 'lost']
+      ], params[:status]), {}, { onchange: "this.form.submit();", style: "padding: 0.5rem; margin-right: 1rem;" } %>
+    <% end %>
+  </div>
+</div>
+
+<% if @disputes.any? %>
+  <table>
+    <thead>
+      <tr>
+        <th>Dispute ID</th>
+        <th>Charge</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Opened</th>
+        <th>Duration</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @disputes.each do |dispute| %>
+        <tr>
+          <td><%= dispute.external_id %></td>
+          <td><%= dispute.charge.external_id %></td>
+          <td>$<%= number_with_precision(dispute.amount_dollars, precision: 2) %></td>
+          <td>
+            <span class="status-badge status-<%= dispute.status %>">
+              <%= dispute.status.humanize %>
+            </span>
+          </td>
+          <td><%= dispute.opened_at.strftime("%b %d, %Y") %></td>
+          <td>
+            <% if dispute.closed? %>
+              <%= dispute.duration_days %> days
+            <% else %>
+              <%= ((Time.current - dispute.opened_at) / 1.day).round %> days
+            <% end %>
+          </td>
+          <td>
+            <%= link_to "View", dispute_path(dispute), class: "btn btn-primary" %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <div class="card">
+    <h3>No disputes found</h3>
+    <p>No disputes match your current filter criteria.</p>
+  </div>
+<% end %>

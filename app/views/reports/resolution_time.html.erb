@@ -1,0 +1,141 @@
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+  <h1>⏱️ Time-to-Decision Analysis</h1>
+  <%= link_to "← Back to Reports", reports_path, class: "btn btn-secondary" %>
+</div>
+
+<!-- Date Range Filter -->
+<div class="card">
+  <h3>Date Range Filter</h3>
+  <%= form_with url: resolution_time_reports_path, method: :get, local: true, style: "display: flex; gap: 1rem; align-items: end;" do |f| %>
+    <div>
+      <%= f.label :from, "From Date:", style: "display: block; margin-bottom: 0.5rem;" %>
+      <%= f.date_field :from, value: @from_date.strftime("%Y-%m-%d"), 
+          style: "padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px;" %>
+    </div>
+    <div>
+      <%= f.label :to, "To Date:", style: "display: block; margin-bottom: 0.5rem;" %>
+      <%= f.date_field :to, value: @to_date.strftime("%Y-%m-%d"), 
+          style: "padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 4px;" %>
+    </div>
+    <%= f.submit "Update Report", class: "btn btn-primary" %>
+    <%= link_to "Export JSON", resolution_time_reports_path(from: params[:from], to: params[:to], format: :json), 
+        class: "btn btn-secondary", target: "_blank" %>
+  <% end %>
+  <p style="margin-top: 0.5rem; font-size: 0.875rem; color: #6b7280;">
+    Showing closed disputes by week in timezone: <strong><%= current_user.time_zone %></strong>
+  </p>
+</div>
+
+<!-- Overall Statistics -->
+<div class="card">
+  <h3>Overall Statistics (All Closed Disputes)</h3>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
+    <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 8px;">
+      <h4 style="margin: 0; color: #1f2937; font-size: 0.875rem;">Total Disputes</h4>
+      <p style="font-size: 1.5rem; font-weight: bold; margin: 0.25rem 0; color: #3b82f6;"><%= @overall_stats[:total_disputes] %></p>
+    </div>
+    <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 8px;">
+      <h4 style="margin: 0; color: #1f2937; font-size: 0.875rem;">Average Days</h4>
+      <p style="font-size: 1.5rem; font-weight: bold; margin: 0.25rem 0; color: #059669;"><%= @overall_stats[:average_days] %></p>
+    </div>
+    <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 8px;">
+      <h4 style="margin: 0; color: #1f2937; font-size: 0.875rem;">Min Days</h4>
+      <p style="font-size: 1.5rem; font-weight: bold; margin: 0.25rem 0; color: #059669;"><%= @overall_stats[:min_days] %></p>
+    </div>
+    <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 8px;">
+      <h4 style="margin: 0; color: #1f2937; font-size: 0.875rem;">Max Days</h4>
+      <p style="font-size: 1.5rem; font-weight: bold; margin: 0.25rem 0; color: #dc2626;"><%= @overall_stats[:max_days] %></p>
+    </div>
+  </div>
+</div>
+
+<!-- Weekly Breakdown -->
+<div class="card">
+  <h3>Weekly Distribution Analysis</h3>
+  <% if @weekly_data.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 22%;">Week</th>
+          <th style="width: 10%; text-align: center;">Count</th>
+          <th style="width: 12%; text-align: center;">Average</th>
+          <th style="width: 15%; text-align: center;">Range</th>
+          <th style="width: 15%; text-align: right;">Total Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @weekly_data.reverse.each do |week| %>
+          <tr>
+            <td style="width: 22%; font-size: 0.875rem;"><%= week[:week_label] %></td>
+            <td style="width: 10%; text-align: center;">
+              <% if week[:count] > 0 %>
+                <span style="background: #dbeafe; color: #1e40af; padding: 0.25rem 0.5rem; border-radius: 12px; font-weight: 500;">
+                  <%= week[:count] %>
+                </span>
+              <% else %>
+                <span style="color: #9ca3af;">0</span>
+              <% end %>
+            </td>
+            <td style="width: 12%; text-align: center;">
+              <% if week[:average_days] %>
+                <%= week[:average_days] %> days
+              <% else %>
+                <span style="color: #9ca3af;">—</span>
+              <% end %>
+            </td>
+            <td style="width: 15%; text-align: center; font-size: 0.875rem;">
+              <% if week[:min_days] && week[:max_days] %>
+                <%= week[:min_days] %> - <%= week[:max_days] %>
+              <% else %>
+                <span style="color: #9ca3af;">—</span>
+              <% end %>
+            </td>
+            <td style="width: 15%; text-align: right; font-weight: 500;">
+              <% if week[:total_amount_dollars] > 0 %>
+                $<%= number_with_precision(week[:total_amount_dollars], precision: 2, delimiter: ',') %>
+              <% else %>
+                <span style="color: #9ca3af;">$0.00</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p style="text-align: center; color: #6b7280; font-style: italic; padding: 2rem;">
+      No closed disputes found in the selected date range.
+    </p>
+  <% end %>
+</div>
+
+<!-- Explanation -->
+<div class="card">
+  <h3>📊 Understanding the Metrics</h3>
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+    <div>
+      <h4>Time Calculations</h4>
+      <ul>
+        <li><strong>Duration:</strong> Time from dispute opened to closed (in days)</li>
+        <li><strong>Timezone Handling:</strong> All dates processed in your timezone</li>
+        <li><strong>Precision:</strong> Rounded to whole days for clarity</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Statistical Measures</h4>
+      <ul>
+        <li><strong>Min Days:</strong> Fastest resolution time in the period</li>
+        <li><strong>Max Days:</strong> Slowest resolution time in the period</li>
+        <li><strong>Average:</strong> Mean resolution time across all disputes</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Chart Integration Notes -->
+<div class="card">
+  <h3>📈 Chart Integration</h3>
+  <p>To visualize this data, use the JSON endpoint:</p>
+  <code style="background: #f3f4f6; padding: 0.5rem; border-radius: 4px; display: block; margin: 1rem 0;">
+    GET <%= resolution_time_reports_url(from: params[:from], to: params[:to], format: :json) %>
+  </code>
+</div>

@@ -1,0 +1,64 @@
+<div style="margin-bottom: 2rem;">
+  <h1 style="margin-bottom: 1rem;">Reports Dashboard</h1>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+  <div class="card">
+    <h3 style="margin-bottom: 1rem;">📊 Daily Dispute Volume</h3>
+    
+    <p style="margin-bottom: 1rem;">Track daily dispute counts and disputed amounts with timezone-aware filtering.</p>
+    
+    <p style="margin-bottom: 0.5rem;"><strong>Features:</strong></p>
+    <ul style="margin-bottom: 1.5rem;">
+      <li style="margin-bottom: 0.25rem;">Daily dispute counts and amounts</li>
+      <li style="margin-bottom: 0.25rem;">Timezone-aware date filtering</li>
+      <li style="margin-bottom: 0.25rem;">Summary statistics and averages</li>
+      <li style="margin-bottom: 0.25rem;">Chart-friendly JSON export</li>
+    </ul>
+    
+    <%= link_to "View Daily Volume Report", daily_volume_reports_path, class: "btn btn-primary" %>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom: 1rem;">⏱️ Dispute Resolution Time Analysis</h3>
+    
+    <p style="margin-bottom: 1rem;">Analyze dispute resolution times with basic statistics grouped by week.</p>
+    
+    <p style="margin-bottom: 0.5rem;"><strong>Features:</strong></p>
+    <ul style="margin-bottom: 1.5rem;">
+      <li style="margin-bottom: 0.25rem;">Weekly grouping with timezone handling</li>
+      <li style="margin-bottom: 0.25rem;">Min, max, and average resolution times</li>
+      <li style="margin-bottom: 0.25rem;">Performance trend analysis</li>
+    </ul>
+    
+    <%= link_to "View Resolution Time Report", resolution_time_reports_path, class: "btn btn-primary" %>
+  </div>
+</div>
+
+<div class="card" style="margin-top: 3rem;">
+  <h3 style="margin-bottom: 1rem;">ℹ️ About These Reports</h3>
+  
+  <p style="margin-bottom: 1rem;">These reports demonstrate:</p>
+  
+  <ul style="margin-bottom: 1.5rem;">
+    <li style="margin-bottom: 0.5rem;">
+      <strong>Money Math:</strong> Precise cent-based calculations with dollar conversions
+    </li>
+    <li style="margin-bottom: 0.5rem;">
+      <strong>Timezone Boundaries:</strong> All dates filtered and grouped using your timezone (<code><%= current_user.time_zone %></code>)
+    </li>
+    <li style="margin-bottom: 0.5rem;">
+      <strong>Statistical Analysis:</strong> Percentiles, averages, and distribution metrics
+    </li>
+    <li style="margin-bottom: 0.5rem;">
+      <strong>Chart Integration:</strong> JSON endpoints for visualization tools
+    </li>
+  </ul>
+  
+  <div style="padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+    <p style="margin: 0; font-style: italic; color: #6b7280;">
+      <strong>Current timezone:</strong> <%= current_user.time_zone %><br>
+      <strong>Current time:</strong> <%= Time.current.in_time_zone(current_user.time_zone).strftime("%B %d, %Y at %I:%M %p %Z") %>
+    </p>
+  </div>
+</div>
