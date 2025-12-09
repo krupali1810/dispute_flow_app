@@ -29,8 +29,13 @@
       
       <div>
         <% if logged_in? %>
-          <span style="margin-right: 1rem;"><%= current_user.email %> (<%= current_user.role.humanize %>)</span>
-          <%= link_to "Logout", logout_path, method: :delete %>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span><%= current_user.email %> (<%= current_user.role.humanize %>)</span>
+            <span>|</span>
+            <%= button_to "Logout", logout_path, method: :delete, 
+                style: "background: none; border: none; color: inherit; text-decoration: underline; cursor: pointer; padding: 0; font: inherit; margin: 0;",
+                data: { confirm: "Are you sure?" } %>
+          </div>
         <% else %>
           <%= link_to "Login", login_path %>
         <% end %>
