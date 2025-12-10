@@ -26,7 +26,7 @@ gem "redis", ">= 4.0.1"
 gem "bcrypt", "~> 3.1.7"
 
 # Background job processing
-gem "sidekiq", "~> 7.0"
+gem "sidekiq", "~> 7.3"
 
 # Money handling
 gem "money-rails", "~> 1.15"
