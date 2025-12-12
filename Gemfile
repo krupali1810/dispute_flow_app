@@ -29,7 +29,7 @@ gem "bcrypt", "~> 3.1.7"
 gem "sidekiq", "~> 7.0"
 
 # Money handling
-gem "money-rails", "~> 1.15"
+gem "money-rails", "~> 2.0"
 
 # Pagination
 gem "pagy", "~> 6.0"
