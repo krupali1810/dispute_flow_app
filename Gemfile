@@ -32,7 +32,7 @@ gem "sidekiq", "~> 7.0"
 gem "money-rails", "~> 1.15"
 
 # Pagination
-gem "pagy", "~> 6.0"
+gem "pagy", "~> 9.4"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ mswin mswin64 mingw x64_mingw jruby ]
